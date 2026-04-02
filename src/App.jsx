@@ -136,19 +136,21 @@ async function callClaude(system, messages, maxTokens = 200) {
 
   const data = await res.json();
 
-  if (!res.ok) {
-    throw new Error(data?.error?.message || JSON.stringify(data));
-  }
-
-  const parts = data?.candidates?.[0]?.content?.parts || [];
-  const text = parts.map((p) => p.text || "").join(" ").trim();
-
-  if (!text) {
-    throw new Error(JSON.stringify(data));
-  }
-
-  return text;
+// ✅ HANDLE FALLBACK FIRST
+if (data.fallback) {
+  return data.text;
 }
+
+// ❌ REMOVE this if it's breaking things
+if (data.error) {
+  throw new Error(data.error.message || "Something went wrong");
+}
+
+// ✅ NORMAL GEMINI RESPONSE
+return (
+  data.candidates?.[0]?.content?.parts?.[0]?.text ||
+  "No response generated."
+);
 // ── SHARED COMPONENTS ─────────────────────────────────────────────────────
 const Tricolour = ({ bottom }) => (
   <div style={{
