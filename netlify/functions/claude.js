@@ -2,23 +2,33 @@ export async function handler(event) {
   try {
     const body = JSON.parse(event.body);
 
+    // 🔥 ADD RATE LIMIT HERE
+    const now = Date.now();
+
+    if (!global.lastCall) global.lastCall = 0;
+
+    if (now - global.lastCall < 3000) {
+      return {
+        statusCode: 200,
+        body: JSON.stringify({
+          fallback: true,
+          text: "Please wait a few seconds before sending another request."
+        }),
+      };
+    }
+
+    global.lastCall = now;
+
+    // 👇 EXISTING CODE CONTINUES
     const keys = (process.env.GEMINI_API_KEYS || "")
       .split(",")
       .map((k) => k.trim())
       .filter(Boolean);
 
-    if (keys.length === 0) {
-      return {
-        statusCode: 500,
-        body: JSON.stringify({
-          error: { message: "No Gemini API keys found in GEMINI_API_KEYS" },
-        }),
-      };
-    }
-
     let data = null;
     let success = false;
 
+    // ... your API loop continues
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
 

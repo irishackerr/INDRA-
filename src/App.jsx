@@ -136,21 +136,19 @@ async function callClaude(system, messages, maxTokens = 200) {
 
   const data = await res.json();
 
-// ✅ HANDLE FALLBACK FIRST
-if (data.fallback) {
-  return data.text;
-}
+  if (data.fallback) {
+    return data.text;
+  }
 
-// ❌ REMOVE this if it's breaking things
-if (data.error) {
-  throw new Error(data.error.message || "Something went wrong");
-}
+  if (data.error) {
+    throw new Error(data.error.message || "Something went wrong");
+  }
 
-// ✅ NORMAL GEMINI RESPONSE
-return (
-  data.candidates?.[0]?.content?.parts?.[0]?.text ||
-  "No response generated."
-);
+  return (
+    data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join(" ").trim() ||
+    "No response generated."
+  );
+}
 // ── SHARED COMPONENTS ─────────────────────────────────────────────────────
 const Tricolour = ({ bottom }) => (
   <div style={{
@@ -694,3 +692,4 @@ export default function INDRA() {
     </>
   );
 }
+
