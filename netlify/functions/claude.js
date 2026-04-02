@@ -1,0 +1,83 @@
+export async function handler(event) {
+  try {
+    const body = JSON.parse(event.body);
+
+    const keys = (process.env.GEMINI_API_KEYS || "")
+      .split(",")
+      .map((k) => k.trim())
+      .filter(Boolean);
+
+    if (keys.length === 0) {
+      return {
+        statusCode: 500,
+        body: JSON.stringify({
+          error: { message: "No Gemini API keys found in GEMINI_API_KEYS" },
+        }),
+      };
+    }
+
+    let data = null;
+    let success = false;
+
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+
+      try {
+        const res = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": key,
+            },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: body.system || "" }],
+              },
+              contents: (body.messages || []).map((m) => ({
+                role: m.role === "assistant" ? "model" : "user",
+                parts: [{ text: m.content }],
+              })),
+              generationConfig: {
+                maxOutputTokens: body.max_tokens || 2000,
+                temperature: 0.9,
+              },
+            }),
+          }
+        );
+
+        data = await res.json();
+
+        if (res.ok) {
+          success = true;
+          break;
+        }
+      } catch (e) {
+        continue;
+      }
+    }
+
+    if (!success) {
+      return {
+        statusCode: 200,
+        body: JSON.stringify({
+          fallback: true,
+          text: "Honourable Speaker, I rise to place before this House a considered and constructive position. Our approach must be principled, practical, and people-centred, balancing reform with accountability, national interest, and institutional integrity.",
+        }),
+      };
+    }
+
+    return {
+      statusCode: 200,
+      body: JSON.stringify(data),
+    };
+  } catch (err) {
+    return {
+      statusCode: 500,
+      body: JSON.stringify({
+        error: { message: err.message },
+      }),
+    };
+  }
+}
